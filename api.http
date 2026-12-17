@@ -1,0 +1,88 @@
+# Requests for the VS Code "REST Client" extension or JetBrains HTTP Client.
+# Run `npm run seed` first; the walk-through below starts from the seeded catalogue:
+#   bolt-1 (100), shaft-1 (10), gear-1 = 3 x bolt-1, gearbox-1 = 4 x bolt-1 + 2 x shaft-1,
+#   drivetrain-1 = 1 x gearbox-1 + 2 x gear-1
+
+@base = http://localhost:3000/api/part
+
+### 1. Create a raw part -> 201 { "id": "nut-1", "name": "Nut", "type": "RAW" }
+POST {{base}}
+Content-Type: application/json
+
+{ "name": "Nut", "type": "RAW" }
+
+### 2. Create an assembled part -> 201 with its recipe
+POST {{base}}
+Content-Type: application/json
+
+{
+  "name": "Wheel",
+  "type": "ASSEMBLED",
+  "parts": [
+    { "id": "nut-1", "quantity": 5 },
+    { "id": "shaft-1", "quantity": 1 }
+  ]
+}
+
+### 3. Add stock to a raw part -> 200 { "status": "SUCCESS" }
+POST {{base}}/bolt-1
+Content-Type: application/json
+
+{ "quantity": 1000 }
+
+### 4. Add 1 gearbox: uses 4 bolts + 2 shafts -> 200
+POST {{base}}/gearbox-1
+Content-Type: application/json
+
+{ "quantity": 1 }
+
+### 5. Check stock (extra endpoint, for verification): gearbox-1 now has 1
+GET {{base}}/gearbox-1
+
+### 6. Add 1 drivetrain -> 409 "Insufficient quantity - gear-1" (gears are not built automatically)
+POST {{base}}/drivetrain-1
+Content-Type: application/json
+
+{ "quantity": 1 }
+
+### 7. Build the gears first: 2 gears use 6 bolts -> 200
+POST {{base}}/gear-1
+Content-Type: application/json
+
+{ "quantity": 2 }
+
+### 8. Now the drivetrain succeeds: uses 1 gearbox + 2 gears -> 200
+POST {{base}}/drivetrain-1
+Content-Type: application/json
+
+{ "quantity": 1 }
+
+### 9. Not enough shafts: 10 gearboxes need 20 -> 409, nothing changes
+POST {{base}}/gearbox-1
+Content-Type: application/json
+
+{ "quantity": 10 }
+
+### 10. Invalid: RAW part with constituents -> 400
+POST {{base}}
+Content-Type: application/json
+
+{ "name": "Bolt", "type": "RAW", "parts": [{ "id": "bolt-1", "quantity": 1 }] }
+
+### 11. Invalid: unknown constituent -> 400 "Unknown constituent part - nope-1"
+POST {{base}}
+Content-Type: application/json
+
+{ "name": "Robot", "type": "ASSEMBLED", "parts": [{ "id": "nope-1", "quantity": 1 }] }
+
+### 12. Invalid quantity -> 400
+POST {{base}}/bolt-1
+Content-Type: application/json
+
+{ "quantity": 2.5 }
+
+### 13. Unknown part -> 404
+POST {{base}}/nope-1
+Content-Type: application/json
+
+{ "quantity": 1 }
