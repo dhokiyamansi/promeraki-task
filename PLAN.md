@@ -88,15 +88,15 @@ Reading the part before the transaction is safe because recipes never change and
 
 Points the spec left open, and how each was settled.
 
-| Topic                    | Decision                                                                                                                                                                          | Reason                                                                           |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Body rules               | `name` required (max 100 chars); `type` is `RAW` or `ASSEMBLED`; `parts` required and non-empty for ASSEMBLED, not allowed for RAW; no duplicate constituents; no unknown fields. | Reject bad input early with a clear message.                                     |
-| Quantities               | Positive integers: at most 1,000,000 per add and 1,000 per recipe line.                                                                                                           | The largest single change (1,000,000 x 1,000) still fits the 32-bit column.      |
-| Status codes             | 201 created, 200 success, 400 invalid body or unknown constituent, 404 unknown part in the URL, 409 not enough stock.                                                             | Each failure kind is distinguishable by the client.                              |
-| Several parts short      | The error names the first one in ID order.                                                                                                                                        | Follows from the lock order; deterministic and testable.                         |
-| Sub-assemblies           | Not built automatically. Adding an assembly deducts only its **direct** constituents.                                                                                             | See below.                                                                       |
-| Circular dependencies    | Impossible by design.                                                                                                                                                             | See below.                                                                       |
-| Extra endpoint           | `GET /api/part/:partId`.                                                                                                                                                          | Lets a reviewer check stock without opening the database.                        |
+| Topic                 | Decision                                                                                                                                                                          | Reason                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Body rules            | `name` required (max 100 chars); `type` is `RAW` or `ASSEMBLED`; `parts` required and non-empty for ASSEMBLED, not allowed for RAW; no duplicate constituents; no unknown fields. | Reject bad input early with a clear message.                                |
+| Quantities            | Positive integers: at most 1,000,000 per add and 1,000 per recipe line.                                                                                                           | The largest single change (1,000,000 x 1,000) still fits the 32-bit column. |
+| Status codes          | 201 created, 200 success, 400 invalid body or unknown constituent, 404 unknown part in the URL, 409 not enough stock.                                                             | Each failure kind is distinguishable by the client.                         |
+| Several parts short   | The error names the first one in ID order.                                                                                                                                        | Follows from the lock order; deterministic and testable.                    |
+| Sub-assemblies        | Not built automatically. Adding an assembly deducts only its **direct** constituents.                                                                                             | See below.                                                                  |
+| Circular dependencies | Impossible by design.                                                                                                                                                             | See below.                                                                  |
+| Extra endpoint        | `GET /api/part/:partId`.                                                                                                                                                          | Lets a reviewer check stock without opening the database.                   |
 
 ### Why sub-assemblies are not built automatically
 
@@ -142,5 +142,3 @@ The in-memory repository is the reason `PartRepository` is an interface: the ser
 - Recipes cannot be changed after creation.
 - No authentication or rate limiting.
 - No audit log of stock changes beyond `updated_at`.
-
-
