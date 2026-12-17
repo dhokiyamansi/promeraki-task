@@ -6,9 +6,11 @@ Built with Node.js, Express, TypeScript (strict), PostgreSQL 16, Prisma, class-v
 
 - [Setup](#setup)
 - [API](#api)
-- [Design & assumptions](#design--assumptions)
+- [Design](#design)
 - [Tests](#tests)
 - [AI tools used](#ai-tools-used)
+
+The plan, the decisions on open points and the trade-offs are in [`PLAN.md`](PLAN.md).
 
 ## Setup
 
@@ -34,6 +36,20 @@ The seed creates:
 | `drivetrain-1` | ASSEMBLED | 1 x gearbox-1 + 2 x gear-1 | 0     |
 
 [`api.http`](api.http) walks through every case against this data (VS Code REST Client or JetBrains HTTP Client); the curl examples below do the same.
+
+### Viewing the database
+
+Prisma Studio shows the tables in the browser. It uses `DATABASE_URL` from `.env`, so the database must be running.
+
+```bash
+npx prisma studio             # opens http://localhost:5555
+```
+
+| Table            | What it holds                               |
+| ---------------- | ------------------------------------------- |
+| `Part`           | Every part with its type and stock          |
+| `PartComponent`  | Recipe lines: assembly, component, quantity |
+| `PartIdSequence` | The last number used per ID prefix          |
 
 ### Scripts
 
@@ -100,24 +116,7 @@ curl localhost:3000/api/part/gearbox-1
 #       "parts": [{ "id": "bolt-1", "quantity": 4 }, { "id": "shaft-1", "quantity": 2 }] }
 ```
 
-## Design & assumptions
-
-### Assumptions
-
-The spec leaves a few points open. Each is settled here.
-
-| #   | Question                                              | Assumption                                                                                                                                                        |
-| --- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1  | The create example returns `"Bolts"` for `"Bolt"`     | Typo. The name is stored and returned exactly as sent (trimmed).                                                                                                  |
-| A2  | The error example says `shaft-01`                     | Typo. Messages use the real part ID.                                                                                                                              |
-| A3  | How are IDs generated?                                | Slug of the name + a running number per slug: `Bolt` → `bolt-1`, `bolt-2`; `Gear Box` → `gear-box-1`; `###` → `part-1`. Names are not unique.                     |
-| A4  | Does adding an assembly build missing sub-assemblies? | No. Each **direct** constituent is deducted from its own stock (see below).                                                                                       |
-| A5  | How can a circular dependency form?                   | It cannot (see below).                                                                                                                                            |
-| A6  | Status codes                                          | As in the table above.                                                                                                                                            |
-| A7  | Initial stock                                         | 0. The create response matches the spec (no quantity).                                                                                                            |
-| A8  | Body rules                                            | `name` required; `type` is `RAW` or `ASSEMBLED`; `parts` required and non-empty for ASSEMBLED, not allowed for RAW; no duplicate constituents; no unknown fields. |
-| A9  | Valid quantities                                      | Positive integers: at most 1,000,000 per add and 1,000 per recipe line, so a single stock change always fits the 32-bit stock column.                             |
-| A10 | Several constituents short                            | The error names the first one in ID order.                                                                                                                        |
+## Design
 
 ### Data model
 
@@ -203,8 +202,8 @@ npm test            # unit tests, no database needed
 npm run test:db     # 2 integration tests, needs the database running and migrated
 ```
 
-- **Domain:** `stockChanges` for raw, assembled and nested parts; `Part.create`; `toJSON`; the A3 ID table through `slugify()`.
-- **Validation:** the A8/A9 tables through the real `validateBody` middleware.
+- **Domain:** `stockChanges` for raw, assembled and nested parts; `Part.create`; `toJSON`; ID generation through `slugify()`.
+- **Validation:** body and quantity rules through the real `validateBody` middleware.
 - **Service** (with an in-memory repository): raw add; gearbox success; a short constituent leaves every stock unchanged; the error names the first short part in ID order; sub-assemblies are not built automatically; unknown part → 404; unknown constituent → 400 without using up an ID; `parts` on a RAW part → 400.
 - **Postgres + HTTP** (Supertest): 20 parallel requests can't use the same stock twice; a failure after an earlier decrement rolls everything back. These tests create their own parts and can be run repeatedly.
 
