@@ -1,0 +1,55 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PartType {
+  RAW
+  ASSEMBLED
+}
+
+/// A part in the catalogue together with its current stock.
+/// The migration adds CHECK (quantity >= 0).
+model Part {
+  id        String   @id
+  name      String
+  type      PartType
+  quantity  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// Recipe lines of this part (empty for RAW parts).
+  components PartComponent[] @relation("AssemblyComponents")
+  /// Recipe lines of other parts that use this part.
+  usedIn     PartComponent[] @relation("ComponentUsages")
+
+  @@map("parts")
+}
+
+/// One line of an assembled part's recipe: "assembly needs `quantity` x component".
+/// The migration adds CHECK (quantity > 0) and CHECK (assembly_id <> component_id).
+model PartComponent {
+  assemblyId  String @map("assembly_id")
+  componentId String @map("component_id")
+  quantity    Int
+
+  assembly  Part @relation("AssemblyComponents", fields: [assemblyId], references: [id], onDelete: Cascade)
+  component Part @relation("ComponentUsages", fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@id([assemblyId, componentId])
+  @@index([componentId])
+  @@map("part_components")
+}
+
+/// Last number handed out per ID prefix ("bolt" -> 2 means bolt-1 and bolt-2 exist).
+model PartIdSequence {
+  prefix    String @id
+  lastValue Int    @map("last_value")
+
+  @@map("part_id_sequences")
+}
