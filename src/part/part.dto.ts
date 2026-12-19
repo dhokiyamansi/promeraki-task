@@ -11,10 +11,9 @@ import {
   Max,
   MaxLength,
   Min,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { PartType } from './part.model';
+import { Component, PartType } from './part.model';
 
 // Upper bounds keep the largest single stock change (1,000,000 x 1,000) inside a 32-bit integer.
 const MAX_ADD_QUANTITY = 1_000_000;
@@ -32,8 +31,11 @@ export class ComponentDto {
   quantity!: number;
 }
 
-/** Body of `POST /api/part`. */
-export class CreatePartDto {
+/**
+ * Fields every `POST /api/part` body has. Each part type has its own subclass, which declares
+ * exactly the fields that type needs; any other field is rejected as unknown.
+ */
+export abstract class CreatePartDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
@@ -43,8 +45,19 @@ export class CreatePartDto {
   @IsEnum(PartType)
   type!: PartType;
 
-  // Required for ASSEMBLED parts. A RAW part that sends it is rejected by PartService.
-  @ValidateIf((dto: CreatePartDto) => dto.type === PartType.ASSEMBLED)
+  /** The recipe of the new part; empty if it is not built from other parts. */
+  abstract toComponents(): Component[];
+}
+
+/** Body that creates a RAW part. It has no `parts`. */
+export class CreateRawPartDto extends CreatePartDto {
+  toComponents(): Component[] {
+    return [];
+  }
+}
+
+/** Body that creates an ASSEMBLED part. `parts` is required. */
+export class CreateAssembledPartDto extends CreatePartDto {
   @IsArray()
   @ArrayNotEmpty()
   @ArrayUnique((component: ComponentDto) => component?.id, {
@@ -52,7 +65,11 @@ export class CreatePartDto {
   })
   @ValidateNested({ each: true })
   @Type(() => ComponentDto)
-  parts?: ComponentDto[];
+  parts!: ComponentDto[];
+
+  toComponents(): Component[] {
+    return this.parts;
+  }
 }
 
 /** Body of `POST /api/part/:partId`. */

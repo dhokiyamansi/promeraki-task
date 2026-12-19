@@ -1,6 +1,6 @@
 import { AppError } from '../errors';
 import { CreatePartDto } from './part.dto';
-import { Part, PartType } from './part.model';
+import { Part } from './part.model';
 import { PartPage, PartRepository } from './part.repository';
 
 export class PartService {
@@ -8,10 +8,7 @@ export class PartService {
 
   /** Registers a new part with zero stock. */
   async create(dto: CreatePartDto): Promise<Part> {
-    if (dto.type === PartType.RAW && dto.parts !== undefined) {
-      throw new AppError(400, 'parts is only allowed for ASSEMBLED parts');
-    }
-    const components = dto.parts ?? [];
+    const components = dto.toComponents();
     await this.assertPartsExist(components.map((c) => c.id));
     return this.parts.create(dto.name, dto.type, components);
   }

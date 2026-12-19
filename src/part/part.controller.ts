@@ -1,7 +1,8 @@
 import { Request, Response, Router } from 'express';
-import { toDto, validateBody } from '../validate';
+import { parseBody, toDto, validateBody } from '../validate';
 import { AddStockDto, CreatePartDto, ListPartsQueryDto } from './part.dto';
 import { Part } from './part.model';
+import { toCreatePartDto } from './part.registry';
 import { PartService } from './part.service';
 
 type PartRequest = Request<{ partId: string }>;
@@ -12,7 +13,7 @@ export class PartController {
 
   routes(): Router {
     const router = Router();
-    router.post('/', validateBody(CreatePartDto), this.create);
+    router.post('/', parseBody(toCreatePartDto), this.create);
     router.get('/', this.list); // extra, to browse the catalogue
     router.get('/:partId', this.findById); // extra, to check stock levels
     router.post('/:partId', validateBody(AddStockDto), this.addStock);

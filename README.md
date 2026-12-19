@@ -174,6 +174,7 @@ src/
   part/
     part.model.ts       Part, RawPart, AssembledPart
     part.dto.ts         request DTOs
+    part.registry.ts    part type -> create DTO
     part.repository.ts  PartRepository, PrismaPartRepository
     part.service.ts     PartService
     part.controller.ts  PartController and its routes

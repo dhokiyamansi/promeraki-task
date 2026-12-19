@@ -1,24 +1,27 @@
-import { NextFunction, Request, Response } from 'express';
+import { NextFunction, Request, RequestHandler, Response } from 'express';
 import { AppError } from '../src/errors';
-import { AddStockDto, CreatePartDto, ListPartsQueryDto } from '../src/part/part.dto';
-import { toDto, validateBody } from '../src/validate';
+import { AddStockDto, CreateRawPartDto, ListPartsQueryDto } from '../src/part/part.dto';
+import { toCreatePartDto } from '../src/part/part.registry';
+import { parseBody, toDto, validateBody } from '../src/validate';
 
 /** Runs the middleware on a body; resolves with the validated body or rejects with the error. */
-async function validated(dtoClass: new () => object, body: unknown): Promise<unknown> {
+async function validated(middleware: RequestHandler, body: unknown): Promise<unknown> {
   const req = { body } as Request;
   const next: NextFunction = jest.fn();
-  await validateBody(dtoClass)(req, {} as Response, next);
+  await middleware(req, {} as Response, next);
   expect(next).toHaveBeenCalled();
   return req.body;
 }
 
 const bolt = { id: 'bolt-1', quantity: 4 };
 
-describe('CreatePartDto', () => {
-  it('accepts a raw part and trims its name', async () => {
-    const dto = await validated(CreatePartDto, { name: '  Bolt ', type: 'RAW' });
+describe('create part body', () => {
+  const createPartBody = parseBody(toCreatePartDto);
 
-    expect(dto).toBeInstanceOf(CreatePartDto);
+  it('accepts a raw part and trims its name', async () => {
+    const dto = await validated(createPartBody, { name: '  Bolt ', type: 'RAW' });
+
+    expect(dto).toBeInstanceOf(CreateRawPartDto);
     expect(dto).toEqual({ name: 'Bolt', type: 'RAW' });
   });
 
@@ -29,7 +32,7 @@ describe('CreatePartDto', () => {
       parts: [bolt, { id: 'shaft-1', quantity: 2 }],
     };
 
-    await expect(validated(CreatePartDto, body)).resolves.toEqual(body);
+    await expect(validated(createPartBody, body)).resolves.toEqual(body);
   });
 
   it.each([
@@ -56,12 +59,17 @@ describe('CreatePartDto', () => {
       'parts.0: quantity must not be less than 1',
     ],
     [
+      'RAW with parts',
+      { name: 'Bolt', type: 'RAW', parts: [bolt] },
+      'property parts should not exist',
+    ],
+    [
       'unknown field',
       { name: 'Bolt', type: 'RAW', quantity: 5 },
       'property quantity should not exist',
     ],
   ])('rejects %s', async (_case, body, message) => {
-    const result = validated(CreatePartDto, body);
+    const result = validated(createPartBody, body);
 
     await expect(result).rejects.toBeInstanceOf(AppError);
     await expect(result).rejects.toThrow(message);
@@ -70,15 +78,21 @@ describe('CreatePartDto', () => {
 
 describe('AddStockDto', () => {
   it('accepts a positive integer', async () => {
-    await expect(validated(AddStockDto, { quantity: 4 })).resolves.toEqual({ quantity: 4 });
+    await expect(validated(validateBody(AddStockDto), { quantity: 4 })).resolves.toEqual({
+      quantity: 4,
+    });
   });
 
   it.each([0, -5, 2.5, '4', 1_000_001, undefined])('rejects quantity %p', async (quantity) => {
-    await expect(validated(AddStockDto, { quantity })).rejects.toBeInstanceOf(AppError);
+    await expect(validated(validateBody(AddStockDto), { quantity })).rejects.toBeInstanceOf(
+      AppError,
+    );
   });
 
   it('rejects a body that is not a JSON object', async () => {
-    await expect(validated(AddStockDto, [4])).rejects.toThrow('Request body must be a JSON object');
+    await expect(validated(validateBody(AddStockDto), [4])).rejects.toThrow(
+      'Request body must be a JSON object',
+    );
   });
 });
 

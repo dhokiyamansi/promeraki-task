@@ -4,19 +4,24 @@ import { RequestHandler } from 'express';
 import { AppError } from './errors';
 
 /**
- * Middleware that validates `req.body` against a DTO class. On success `req.body` becomes the
- * DTO instance; otherwise a 400 lists every problem. Unknown fields are rejected.
+ * Middleware that turns `req.body` into a validated DTO with `parse`, which throws a 400 if the
+ * body is invalid. Use it directly when the DTO class depends on the body itself.
  */
-export function validateBody(dtoClass: ClassConstructor<object>): RequestHandler {
+export function parseBody(parse: (body: object) => Promise<object>): RequestHandler {
   return async (req, _res, next) => {
     const body: unknown = req.body ?? {};
     if (typeof body !== 'object' || body === null || Array.isArray(body)) {
       throw new AppError(400, 'Request body must be a JSON object');
     }
 
-    req.body = await toDto(dtoClass, body);
+    req.body = await parse(body);
     next();
   };
+}
+
+/** `parseBody` for a body that always has the same DTO class. */
+export function validateBody(dtoClass: ClassConstructor<object>): RequestHandler {
+  return parseBody((body) => toDto(dtoClass, body));
 }
 
 /**

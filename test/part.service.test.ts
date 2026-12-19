@@ -1,18 +1,22 @@
 import { AppError } from '../src/errors';
 import { PartType } from '../src/part/part.model';
+import { toCreatePartDto } from '../src/part/part.registry';
 import { PartService } from '../src/part/part.service';
 import { InMemoryPartRepository } from './in-memory-part.repository';
 
 let repository: InMemoryPartRepository;
 let service: PartService;
 
+/** Creates a part from a request body, as the API does. */
+const create = async (body: object) => service.create(await toCreatePartDto(body));
+
 /** Catalogue from the spec: gearbox-1 = 2 x shaft-1 + 4 x bolt-1, all with zero stock. */
 beforeEach(async () => {
   repository = new InMemoryPartRepository();
   service = new PartService(repository);
-  await service.create({ name: 'Bolt', type: PartType.RAW });
-  await service.create({ name: 'Shaft', type: PartType.RAW });
-  await service.create({
+  await create({ name: 'Bolt', type: PartType.RAW });
+  await create({ name: 'Shaft', type: PartType.RAW });
+  await create({
     name: 'Gearbox',
     type: PartType.ASSEMBLED,
     // Listed "out of order" on purpose: the ID-order tests below rely on it.
@@ -25,7 +29,7 @@ beforeEach(async () => {
 
 describe('PartService.create', () => {
   const createKit = (parts: { id: string; quantity: number }[]) =>
-    service.create({ name: 'Kit', type: PartType.ASSEMBLED, parts });
+    create({ name: 'Kit', type: PartType.ASSEMBLED, parts });
 
   it('creates an assembled part with zero stock from existing constituents', async () => {
     const kit = await createKit([{ id: 'bolt-1', quantity: 4 }]);
@@ -48,12 +52,6 @@ describe('PartService.create', () => {
     await expect(createKit([{ id: 'bolt-1', quantity: 4 }])).resolves.toMatchObject({
       id: 'kit-1',
     });
-  });
-
-  it('rejects parts on a raw part', async () => {
-    await expect(
-      service.create({ name: 'Nut', type: PartType.RAW, parts: [{ id: 'bolt-1', quantity: 1 }] }),
-    ).rejects.toThrow('parts is only allowed for ASSEMBLED parts');
   });
 });
 
@@ -97,12 +95,12 @@ describe('PartService.addStock', () => {
   });
 
   it('does not build a missing sub-assembly from its raw parts', async () => {
-    await service.create({
+    await create({
       name: 'Gear',
       type: PartType.ASSEMBLED,
       parts: [{ id: 'bolt-1', quantity: 3 }],
     });
-    await service.create({
+    await create({
       name: 'Big gearbox',
       type: PartType.ASSEMBLED,
       parts: [

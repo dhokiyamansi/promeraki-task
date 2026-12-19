@@ -1,11 +1,12 @@
 import { createPrismaClient } from '../src/db';
 import { PartType } from '../src/part/part.model';
+import { toCreatePartDto } from '../src/part/part.registry';
 import { PrismaPartRepository } from '../src/part/part.repository';
 import { PartService } from '../src/part/part.service';
 
 /**
  * Resets the database to a small demo catalogue (`npm run seed`). Parts are created through
- * the same service the API uses, so IDs and rules are exactly those of the real endpoints.
+ * the same validation and service the API uses, so IDs and rules are exactly those of the real endpoints.
  *
  *   bolt-1        RAW                                   stock 100
  *   shaft-1       RAW                                   stock 10
@@ -16,6 +17,7 @@ import { PartService } from '../src/part/part.service';
 async function seed(): Promise<void> {
   const prisma = createPrismaClient();
   const service = new PartService(new PrismaPartRepository(prisma));
+  const create = async (body: object) => service.create(await toCreatePartDto(body));
 
   // Recipe lines first: a part that is used in a recipe cannot be deleted.
   await prisma.$transaction([
@@ -24,14 +26,14 @@ async function seed(): Promise<void> {
     prisma.partIdSequence.deleteMany(),
   ]);
 
-  const bolt = await service.create({ name: 'Bolt', type: PartType.RAW });
-  const shaft = await service.create({ name: 'Shaft', type: PartType.RAW });
-  const gear = await service.create({
+  const bolt = await create({ name: 'Bolt', type: PartType.RAW });
+  const shaft = await create({ name: 'Shaft', type: PartType.RAW });
+  const gear = await create({
     name: 'Gear',
     type: PartType.ASSEMBLED,
     parts: [{ id: bolt.id, quantity: 3 }],
   });
-  const gearbox = await service.create({
+  const gearbox = await create({
     name: 'Gearbox',
     type: PartType.ASSEMBLED,
     parts: [
@@ -39,7 +41,7 @@ async function seed(): Promise<void> {
       { id: shaft.id, quantity: 2 },
     ],
   });
-  await service.create({
+  await create({
     name: 'Drivetrain',
     type: PartType.ASSEMBLED,
     parts: [
