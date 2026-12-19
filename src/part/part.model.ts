@@ -32,23 +32,9 @@ export abstract class Part {
   /** The stock changes needed to add `units` of this part to inventory. */
   abstract stockChanges(units: number): StockChange[];
 
-  /** Builds the subclass that matches `type`. */
-  static create(
-    id: string,
-    name: string,
-    type: PartType,
-    quantity: number,
-    components: Component[],
-  ): Part {
-    return type === PartType.RAW
-      ? new RawPart(id, name, quantity)
-      : new AssembledPart(id, name, quantity, components);
-  }
-
-  /** The JSON shape of a part, as in the spec. `parts` only appears for assembled parts. */
+  /** The JSON shape shared by every part, as in the spec. Subclasses add their own fields. */
   toJSON() {
-    const parts = this.type === PartType.ASSEMBLED ? { parts: this.components } : {};
-    return { id: this.id, name: this.name, type: this.type, ...parts };
+    return { id: this.id, name: this.name, type: this.type };
   }
 }
 
@@ -84,5 +70,9 @@ export class AssembledPart extends Part {
       amount: -component.quantity * units,
     }));
     return [...consumed, { partId: this.id, amount: units }];
+  }
+
+  override toJSON() {
+    return { ...super.toJSON(), parts: this.components };
   }
 }

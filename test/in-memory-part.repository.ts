@@ -1,5 +1,6 @@
 import { AppError } from '../src/errors';
 import { Component, Part, PartType, StockChange } from '../src/part/part.model';
+import { createPart } from '../src/part/part.registry';
 import { PartPage, PartRepository, slugify } from '../src/part/part.repository';
 
 /**
@@ -14,7 +15,7 @@ export class InMemoryPartRepository implements PartRepository {
   async findById(id: string): Promise<Part | null> {
     const part = this.parts.get(id);
     if (!part) return null;
-    return Part.create(part.id, part.name, part.type, this.stockOf(id), [...part.components]);
+    return createPart(part.id, part.name, part.type, this.stockOf(id), [...part.components]);
   }
 
   async list(limit: number, offset: number): Promise<PartPage> {
@@ -32,7 +33,7 @@ export class InMemoryPartRepository implements PartRepository {
     const number = (this.idNumbers.get(prefix) ?? 0) + 1;
     this.idNumbers.set(prefix, number);
 
-    const part = Part.create(`${prefix}-${number}`, name, type, 0, components);
+    const part = createPart(`${prefix}-${number}`, name, type, 0, components);
     this.parts.set(part.id, part);
     return part;
   }

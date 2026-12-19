@@ -1,6 +1,7 @@
 import { AppError } from '../errors';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { Component, Part, PartType, StockChange } from './part.model';
+import { createPart } from './part.registry';
 
 /** Storage for parts. PartService depends on this interface, not on Prisma. */
 export interface PartRepository {
@@ -120,5 +121,5 @@ export function slugify(name: string): string {
 
 function toPart(row: PartRow): Part {
   const components = row.components.map((c) => ({ id: c.componentId, quantity: c.quantity }));
-  return Part.create(row.id, row.name, PartType[row.type], row.quantity, components);
+  return createPart(row.id, row.name, PartType[row.type], row.quantity, components);
 }

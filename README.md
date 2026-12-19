@@ -159,7 +159,7 @@ route ─► validateBody(DTO) ─► PartController ─► PartService ─► P
 | Errors     | `AppError`, `errorHandler`                                     | Each error carries its HTTP status; one handler formats them all   |
 | Wiring     | `createApp`                                                    | Creates every class and injects dependencies through constructors  |
 
-- **Polymorphism instead of type checks:** each part plans its own stock changes with `stockChanges(n)`. A raw part gives `[+n self]`; an assembled part gives `[-need for each direct component, +n self]`. The service never checks the part type, and a new part type is a new subclass plus one line in `Part.create`.
+- **Polymorphism instead of type checks:** each part plans its own stock changes with `stockChanges(n)`. A raw part gives `[+n self]`; an assembled part gives `[-need for each direct component, +n self]`. The service never checks the part type, and a new part type is a new subclass and create DTO plus one line in `part.registry.ts`.
 - **Kept deliberately small:** classes are used where they carry behaviour or a dependency: the part hierarchy, the repository, the service and the controller. The only interface is `PartRepository`, because there is a second implementation (the in-memory one used by the service tests). Everything else is a plain function or type: one `AppError` class with a status code instead of one class per error, `toJSON()` instead of a presenter, and the ID counter as a private repository method.
 
 ### Project structure
@@ -174,7 +174,7 @@ src/
   part/
     part.model.ts       Part, RawPart, AssembledPart
     part.dto.ts         request DTOs
-    part.registry.ts    part type -> create DTO
+    part.registry.ts    part type -> create DTO and Part class
     part.repository.ts  PartRepository, PrismaPartRepository
     part.service.ts     PartService
     part.controller.ts  PartController and its routes

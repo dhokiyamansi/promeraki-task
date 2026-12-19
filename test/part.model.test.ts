@@ -1,4 +1,5 @@
-import { AssembledPart, Part, PartType, RawPart } from '../src/part/part.model';
+import { AssembledPart, PartType, RawPart } from '../src/part/part.model';
+import { createPart } from '../src/part/part.registry';
 import { slugify } from '../src/part/part.repository';
 
 describe('Part.stockChanges', () => {
@@ -32,10 +33,10 @@ describe('Part.stockChanges', () => {
   });
 });
 
-describe('Part.create', () => {
+describe('createPart', () => {
   it('builds the class that matches the type', () => {
-    expect(Part.create('bolt-1', 'Bolt', PartType.RAW, 5, [])).toBeInstanceOf(RawPart);
-    expect(Part.create('gear-1', 'Gear', PartType.ASSEMBLED, 0, [])).toBeInstanceOf(AssembledPart);
+    expect(createPart('bolt-1', 'Bolt', PartType.RAW, 5, [])).toBeInstanceOf(RawPart);
+    expect(createPart('gear-1', 'Gear', PartType.ASSEMBLED, 0, [])).toBeInstanceOf(AssembledPart);
   });
 });
 
