@@ -18,8 +18,8 @@ describe('inventory against Postgres', () => {
   }
 
   async function stockOf(id: string): Promise<number> {
-    const res = await api.get(`/api/part/${id}`).expect(200);
-    return res.body.quantity;
+    const part = await prisma.part.findUniqueOrThrow({ where: { id } });
+    return part.quantity;
   }
 
   it('parallel requests never use the same stock twice', async () => {

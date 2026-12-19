@@ -67,13 +67,13 @@ npx prisma studio             # opens http://localhost:5555
 
 Request bodies are always read as JSON (the `Content-Type` header is optional). Every failure has the same shape: `{ "status": "FAILED", "message": "..." }`.
 
-| Status | When                                             |
-| ------ | ------------------------------------------------ |
-| 201    | Part created                                     |
-| 200    | Stock added / part returned                      |
-| 400    | Invalid body or query, or an unknown constituent |
-| 404    | The part in the URL does not exist               |
-| 409    | Not enough stock of a constituent                |
+| Status | When                                    |
+| ------ | --------------------------------------- |
+| 201    | Part created                            |
+| 200    | Stock added                             |
+| 400    | Invalid body, or an unknown constituent |
+| 404    | The part in the URL does not exist      |
+| 409    | Not enough stock of a constituent       |
 
 ### `POST /api/part`: create a part
 
@@ -106,32 +106,6 @@ curl -X POST localhost:3000/api/part/gearbox-1 -H 'Content-Type: application/jso
 # 409 { "status": "FAILED", "message": "Insufficient quantity - shaft-1" }   (nothing changes)
 ```
 
-### `GET /api/part/:partId`: read a part (extra, for verification)
-
-Not part of the spec. It lets you check stock levels without opening the database.
-
-```bash
-curl localhost:3000/api/part/gearbox-1
-# 200 { "id": "gearbox-1", "name": "Gearbox", "type": "ASSEMBLED", "quantity": 1,
-#       "parts": [{ "id": "bolt-1", "quantity": 4 }, { "id": "shaft-1", "quantity": 2 }] }
-```
-
-### `GET /api/part`: list parts (extra)
-
-Not part of the spec. Returns one page of parts in ID order, each with its stock. `limit` is 1 to 100 (default 50) and `offset` is 0 or more (default 0); any other query parameter is a 400.
-
-```bash
-curl 'localhost:3000/api/part?limit=2&offset=0'
-# 200 { "items": [{ "id": "bolt-1", "name": "Bolt", "type": "RAW", "quantity": 100 },
-#                 { "id": "drivetrain-1", "name": "Drivetrain", "type": "ASSEMBLED",
-#                   "parts": [{ "id": "gear-1", "quantity": 2 }, { "id": "gearbox-1", "quantity": 1 }],
-#                   "quantity": 0 }],
-#       "total": 5, "limit": 2, "offset": 0 }
-
-curl 'localhost:3000/api/part?limit=0'
-# 400 { "status": "FAILED", "message": "limit must not be less than 1" }
-```
-
 ## Design
 
 ### Data model
@@ -153,7 +127,7 @@ route ─► validateBody(DTO) ─► PartController ─► PartService ─► P
 | ---------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Validation | `validateBody`, `CreatePartDto`, `ComponentDto`, `AddStockDto` | Reject invalid bodies before they reach the controller             |
 | Controller | `PartController`                                               | HTTP only: routes, read the input, call the service, send the JSON |
-| Service    | `PartService`                                                  | The three use cases: create, read, add stock. No Express or Prisma |
+| Service    | `PartService`                                                  | The two use cases: create, add stock. No Express or Prisma         |
 | Domain     | `Part` → `RawPart`, `AssembledPart`                            | What a part is, how adding it changes stock, its JSON shape        |
 | Storage    | `PartRepository` → `PrismaPartRepository`                      | Postgres access (and ID generation) behind an interface            |
 | Errors     | `AppError`, `errorHandler`                                     | Each error carries its HTTP status; one handler formats them all   |
@@ -220,8 +194,8 @@ npm run test:db     # 2 integration tests, needs the database running and migrat
 ```
 
 - **Domain:** `stockChanges` for raw, assembled and nested parts; `Part.create`; `toJSON`; ID generation through `slugify()`.
-- **Validation:** body and quantity rules through the real `validateBody` middleware; list query defaults, conversion and limits.
-- **Service** (with an in-memory repository): raw add; gearbox success; a short constituent leaves every stock unchanged; the error names the first short part in ID order; sub-assemblies are not built automatically; unknown part → 404; unknown constituent → 400 without using up an ID; `parts` on a RAW part → 400; listing pages in ID order.
+- **Validation:** body and quantity rules through the real `validateBody` middleware.
+- **Service** (with an in-memory repository): raw add; gearbox success; a short constituent leaves every stock unchanged; the error names the first short part in ID order; sub-assemblies are not built automatically; unknown part → 404; unknown constituent → 400 without using up an ID; `parts` on a RAW part → 400.
 - **Postgres + HTTP** (Supertest): 20 parallel requests can't use the same stock twice; a failure after an earlier decrement rolls everything back. These tests create their own parts and can be run repeatedly.
 
 ## AI tools used

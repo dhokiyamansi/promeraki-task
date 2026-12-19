@@ -96,7 +96,6 @@ Points the spec left open, and how each was settled.
 | Several parts short   | The error names the first one in ID order.                                                                                                                                        | Follows from the lock order; deterministic and testable.                    |
 | Sub-assemblies        | Not built automatically. Adding an assembly deducts only its **direct** constituents.                                                                                             | See below.                                                                  |
 | Circular dependencies | Impossible by design.                                                                                                                                                             | See below.                                                                  |
-| Extra endpoint        | `GET /api/part/:partId`.                                                                                                                                                          | Lets a reviewer check stock without opening the database.                   |
 
 ### Why sub-assemblies are not built automatically
 

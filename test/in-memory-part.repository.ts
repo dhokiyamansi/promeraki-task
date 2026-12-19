@@ -1,7 +1,7 @@
 import { AppError } from '../src/errors';
 import { Component, Part, PartType, StockChange } from '../src/part/part.model';
 import { createPart } from '../src/part/part.registry';
-import { PartPage, PartRepository, slugify } from '../src/part/part.repository';
+import { PartRepository, slugify } from '../src/part/part.repository';
 
 /**
  * PartRepository kept in memory. Like the real one, applyStockChanges is all-or-nothing and
@@ -16,12 +16,6 @@ export class InMemoryPartRepository implements PartRepository {
     const part = this.parts.get(id);
     if (!part) return null;
     return createPart(part.id, part.name, part.type, this.stockOf(id), [...part.components]);
-  }
-
-  async list(limit: number, offset: number): Promise<PartPage> {
-    const ids = [...this.parts.keys()].sort().slice(offset, offset + limit);
-    const parts = await Promise.all(ids.map((id) => this.findById(id)));
-    return { parts: parts.filter((part) => part !== null), total: this.parts.size };
   }
 
   async findExistingIds(ids: string[]): Promise<string[]> {

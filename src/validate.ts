@@ -25,7 +25,7 @@ export function validateBody(dtoClass: ClassConstructor<object>): RequestHandler
 }
 
 /**
- * Builds a DTO from a plain object (a body or `req.query`) and validates it. Throws a 400 that
+ * Builds a DTO from a request body and validates it. Throws a 400 that
  * lists every problem; unknown fields are rejected.
  */
 export async function toDto<T extends object>(

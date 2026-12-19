@@ -1,7 +1,7 @@
 import { AppError } from '../errors';
 import { CreatePartDto } from './part.dto';
 import { Part } from './part.model';
-import { PartPage, PartRepository } from './part.repository';
+import { PartRepository } from './part.repository';
 
 export class PartService {
   constructor(private readonly parts: PartRepository) {}
@@ -13,24 +13,14 @@ export class PartService {
     return this.parts.create(dto.name, dto.type, components);
   }
 
-  /** One page of the catalogue, in part ID order. */
-  list(limit: number, offset: number): Promise<PartPage> {
-    return this.parts.list(limit, offset);
-  }
-
-  async findById(id: string): Promise<Part> {
-    const part = await this.parts.findById(id);
-    if (!part) throw new AppError(404, `Part not found - ${id}`);
-    return part;
-  }
-
   /**
    * The part decides what has to change (raw or assembled); the repository applies all of it
    * atomically. Reading the part outside the transaction is safe: recipes never change and
    * parts are never deleted. The stock itself is checked inside the transaction.
    */
   async addStock(partId: string, units: number): Promise<void> {
-    const part = await this.findById(partId);
+    const part = await this.parts.findById(partId);
+    if (!part) throw new AppError(404, `Part not found - ${partId}`);
     await this.parts.applyStockChanges(part.stockChanges(units));
   }
 

@@ -36,59 +36,50 @@ Content-Type: application/json
 
 { "quantity": 1 }
 
-### 5. Check stock (extra endpoint, for verification): gearbox-1 now has 1
-GET {{base}}/gearbox-1
-
-### 6. Add 1 drivetrain -> 409 "Insufficient quantity - gear-1" (gears are not built automatically)
+### 5. Add 1 drivetrain -> 409 "Insufficient quantity - gear-1" (gears are not built automatically)
 POST {{base}}/drivetrain-1
 Content-Type: application/json
 
 { "quantity": 1 }
 
-### 7. Build the gears first: 2 gears use 6 bolts -> 200
+### 6. Build the gears first: 2 gears use 6 bolts -> 200
 POST {{base}}/gear-1
 Content-Type: application/json
 
 { "quantity": 2 }
 
-### 8. Now the drivetrain succeeds: uses 1 gearbox + 2 gears -> 200
+### 7. Now the drivetrain succeeds: uses 1 gearbox + 2 gears -> 200
 POST {{base}}/drivetrain-1
 Content-Type: application/json
 
 { "quantity": 1 }
 
-### 9. Not enough shafts: 10 gearboxes need 20 -> 409, nothing changes
+### 8. Not enough shafts: 10 gearboxes need 20 -> 409, nothing changes
 POST {{base}}/gearbox-1
 Content-Type: application/json
 
 { "quantity": 10 }
 
-### 10. Invalid: RAW part with constituents -> 400
+### 9. Invalid: RAW part with constituents -> 400
 POST {{base}}
 Content-Type: application/json
 
 { "name": "Bolt", "type": "RAW", "parts": [{ "id": "bolt-1", "quantity": 1 }] }
 
-### 11. Invalid: unknown constituent -> 400 "Unknown constituent part - nope-1"
+### 10. Invalid: unknown constituent -> 400 "Unknown constituent part - nope-1"
 POST {{base}}
 Content-Type: application/json
 
 { "name": "Robot", "type": "ASSEMBLED", "parts": [{ "id": "nope-1", "quantity": 1 }] }
 
-### 12. Invalid quantity -> 400
+### 11. Invalid quantity -> 400
 POST {{base}}/bolt-1
 Content-Type: application/json
 
 { "quantity": 2.5 }
 
-### 13. Unknown part -> 404
+### 12. Unknown part -> 404
 POST {{base}}/nope-1
 Content-Type: application/json
 
 { "quantity": 1 }
-
-### 14. List parts (extra endpoint): one page in ID order, with stock and the total
-GET {{base}}?limit=10&offset=0
-
-### 15. Invalid list query -> 400 "limit must not be greater than 100"
-GET {{base}}?limit=500
