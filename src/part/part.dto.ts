@@ -62,3 +62,20 @@ export class AddStockDto {
   @Max(MAX_ADD_QUANTITY)
   quantity!: number;
 }
+
+export const DEFAULT_PAGE_SIZE = 50;
+export const MAX_PAGE_SIZE = 100;
+
+/** Query of `GET /api/part`: `?limit=50&offset=0`. Query values arrive as strings. */
+export class ListPartsQueryDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_PAGE_SIZE)
+  limit: number = DEFAULT_PAGE_SIZE;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset: number = 0;
+}

@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../src/errors';
-import { AddStockDto, CreatePartDto } from '../src/part/part.dto';
-import { validateBody } from '../src/validate';
+import { AddStockDto, CreatePartDto, ListPartsQueryDto } from '../src/part/part.dto';
+import { toDto, validateBody } from '../src/validate';
 
 /** Runs the middleware on a body; resolves with the validated body or rejects with the error. */
 async function validated(dtoClass: new () => object, body: unknown): Promise<unknown> {
@@ -79,5 +79,31 @@ describe('AddStockDto', () => {
 
   it('rejects a body that is not a JSON object', async () => {
     await expect(validated(AddStockDto, [4])).rejects.toThrow('Request body must be a JSON object');
+  });
+});
+
+describe('ListPartsQueryDto', () => {
+  it('defaults to the first page of 50', async () => {
+    await expect(toDto(ListPartsQueryDto, {})).resolves.toEqual({ limit: 50, offset: 0 });
+  });
+
+  it('converts query strings to numbers', async () => {
+    await expect(toDto(ListPartsQueryDto, { limit: '10', offset: '20' })).resolves.toEqual({
+      limit: 10,
+      offset: 20,
+    });
+  });
+
+  it.each([
+    ['limit 0', { limit: '0' }, 'limit must not be less than 1'],
+    ['limit over 100', { limit: '101' }, 'limit must not be greater than 100'],
+    ['negative offset', { offset: '-1' }, 'offset must not be less than 0'],
+    ['non-numeric limit', { limit: 'ten' }, 'limit must be an integer number'],
+    ['unknown parameter', { page: '2' }, 'property page should not exist'],
+  ])('rejects %s', async (_case, query, message) => {
+    const result = toDto(ListPartsQueryDto, query);
+
+    await expect(result).rejects.toBeInstanceOf(AppError);
+    await expect(result).rejects.toThrow(message);
   });
 });

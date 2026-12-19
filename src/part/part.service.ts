@@ -1,7 +1,7 @@
 import { AppError } from '../errors';
 import { CreatePartDto } from './part.dto';
 import { Part, PartType } from './part.model';
-import { PartRepository } from './part.repository';
+import { PartPage, PartRepository } from './part.repository';
 
 export class PartService {
   constructor(private readonly parts: PartRepository) {}
@@ -14,6 +14,11 @@ export class PartService {
     const components = dto.parts ?? [];
     await this.assertPartsExist(components.map((c) => c.id));
     return this.parts.create(dto.name, dto.type, components);
+  }
+
+  /** One page of the catalogue, in part ID order. */
+  list(limit: number, offset: number): Promise<PartPage> {
+    return this.parts.list(limit, offset);
   }
 
   async findById(id: string): Promise<Part> {

@@ -5,12 +5,19 @@ import { Component, Part, PartType, StockChange } from './part.model';
 /** Storage for parts. PartService depends on this interface, not on Prisma. */
 export interface PartRepository {
   findById(id: string): Promise<Part | null>;
+  /** One page of parts in ID order, and the total number of parts. */
+  list(limit: number, offset: number): Promise<PartPage>;
   /** The subset of `ids` that exist. */
   findExistingIds(ids: string[]): Promise<string[]>;
   /** Saves a new part with zero stock and a generated ID. */
   create(name: string, type: PartType, components: Component[]): Promise<Part>;
   /** Applies every change or none. Throws a 409 if any stock would go below zero. */
   applyStockChanges(changes: StockChange[]): Promise<void>;
+}
+
+export interface PartPage {
+  parts: Part[];
+  total: number;
 }
 
 type PartRow = Prisma.PartGetPayload<{ include: { components: true } }>;
@@ -21,6 +28,20 @@ export class PrismaPartRepository implements PartRepository {
   async findById(id: string): Promise<Part | null> {
     const row = await this.prisma.part.findUnique({ where: { id }, include: { components: true } });
     return row ? toPart(row) : null;
+  }
+
+  /** The page and the count are read in one transaction, so they agree with each other. */
+  async list(limit: number, offset: number): Promise<PartPage> {
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.part.findMany({
+        include: { components: true },
+        orderBy: { id: 'asc' },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.part.count(),
+    ]);
+    return { parts: rows.map(toPart), total };
   }
 
   async findExistingIds(ids: string[]): Promise<string[]> {

@@ -14,15 +14,25 @@ export function validateBody(dtoClass: ClassConstructor<object>): RequestHandler
       throw new AppError(400, 'Request body must be a JSON object');
     }
 
-    const dto = plainToInstance(dtoClass, body);
-    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
-    if (errors.length > 0) {
-      throw new AppError(400, messages(errors).join(', '));
-    }
-
-    req.body = dto;
+    req.body = await toDto(dtoClass, body);
     next();
   };
+}
+
+/**
+ * Builds a DTO from a plain object (a body or `req.query`) and validates it. Throws a 400 that
+ * lists every problem; unknown fields are rejected.
+ */
+export async function toDto<T extends object>(
+  dtoClass: ClassConstructor<T>,
+  input: object,
+): Promise<T> {
+  const dto = plainToInstance(dtoClass, input);
+  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  if (errors.length > 0) {
+    throw new AppError(400, messages(errors).join(', '));
+  }
+  return dto;
 }
 
 /** Flattens class-validator's error tree; nested messages get their path, e.g. "parts.0: ...". */

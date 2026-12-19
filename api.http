@@ -86,3 +86,9 @@ POST {{base}}/nope-1
 Content-Type: application/json
 
 { "quantity": 1 }
+
+### 14. List parts (extra endpoint): one page in ID order, with stock and the total
+GET {{base}}?limit=10&offset=0
+
+### 15. Invalid list query -> 400 "limit must not be greater than 100"
+GET {{base}}?limit=500

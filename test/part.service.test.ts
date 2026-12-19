@@ -131,3 +131,26 @@ describe('PartService.addStock', () => {
     );
   });
 });
+
+describe('PartService.list', () => {
+  it('returns parts in ID order with their stock and the total', async () => {
+    repository.setStock('bolt-1', 7);
+
+    const { parts, total } = await service.list(50, 0);
+
+    expect(total).toBe(3);
+    expect(parts.map((part) => part.id)).toEqual(['bolt-1', 'gearbox-1', 'shaft-1']);
+    expect(parts[0].quantity).toBe(7);
+  });
+
+  it('returns one page at a time', async () => {
+    const { parts, total } = await service.list(2, 1);
+
+    expect(total).toBe(3);
+    expect(parts.map((part) => part.id)).toEqual(['gearbox-1', 'shaft-1']);
+  });
+
+  it('returns an empty page past the end', async () => {
+    await expect(service.list(50, 10)).resolves.toEqual({ parts: [], total: 3 });
+  });
+});
