@@ -193,9 +193,9 @@ npm test            # unit tests, no database needed
 npm run test:db     # 2 integration tests, needs the database running and migrated
 ```
 
-- **Domain:** `stockChanges` for raw, assembled and nested parts; `Part.create`; `toJSON`; ID generation through `slugify()`.
-- **Validation:** body and quantity rules through the real `validateBody` middleware.
-- **Service** (with an in-memory repository): raw add; gearbox success; a short constituent leaves every stock unchanged; the error names the first short part in ID order; sub-assemblies are not built automatically; unknown part → 404; unknown constituent → 400 without using up an ID; `parts` on a RAW part → 400.
+- **Domain:** `stockChanges` for raw, assembled and nested parts; `createPart`; `toJSON`; ID generation through `slugify()`.
+- **Validation:** body and quantity rules through the real middleware; `parts` on a RAW part → 400.
+- **Service** (with an in-memory repository): raw add; gearbox success; a short constituent leaves every stock unchanged; the error names the first short part in ID order; sub-assemblies are not built automatically; unknown part → 404; unknown constituent → 400 without using up an ID.
 - **Postgres + HTTP** (Supertest): 20 parallel requests can't use the same stock twice; a failure after an earlier decrement rolls everything back. These tests create their own parts and can be run repeatedly.
 
 ## AI tools used

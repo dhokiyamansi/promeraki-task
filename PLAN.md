@@ -10,8 +10,6 @@ How the task was approached, what was decided where the spec left room, and why.
 - [Decisions](#decisions)
 - [Alternatives considered](#alternatives-considered)
 - [Testing strategy](#testing-strategy)
-- [Known limits](#known-limits)
-- [Possible next steps](#possible-next-steps)
 
 ## The problem
 
